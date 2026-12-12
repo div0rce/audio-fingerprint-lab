@@ -1,11 +1,38 @@
 # Audio Fingerprint Lab
-MATLAB audio-processing pipeline for WAV ingestion, waveform analysis, FIR filtering, and spectrogram-based fingerprint matching.
+
+A small MATLAB DSP lab: clean up WAV audio with FIR filters, then identify which of 9 songs a query clip came from using spectrogram fingerprints.
+
+**The hard problem:** two recordings of the same song never match sample for sample, so audio cannot be identified by comparing waveforms. This lab reduces each clip to pairs of spectrogram peaks, which by construction do not depend on where in the song the clip starts, and compares clips by the overlap of those pairs.
 
 ## Highlights
-- Processes local WAV audio through a staged DSP pipeline.
-- Extracts sample metadata, mono waveforms, FIR-filtered audio, filter responses, and compact audio fingerprints.
-- Matches a query clip against a 9-song local database using hash-style spectrogram peak features.
-- Keeps source audio, generated audio, and generated figures local-only so the public repository stays clean.
+
+- **FIR filter design and analysis.** Three Hamming-window filters built with `fir1` at a 3 kHz cutoff (64-order low-pass, 32-order low-pass, 64-order high-pass), with magnitude and phase response plots. The 32-order filter shows the wider transition band that comes from a shorter filter.
+- **Peak-pair fingerprints.** Local maxima in the magnitude spectrogram (window 4096, overlap 2048) are linked into `[f1, f2, deltaT]` hashes.
+- **Jaccard matching.** A query clip is scored against each song in a 9-song local database by Jaccard similarity over unique hashes, and the highest score wins.
+- **Three independent scripts, 442 lines of MATLAB.** Ingest, filter, and match run as separate entry points.
+
+```mermaid
+flowchart LR
+    wav["Local WAV files"] --> ingest["ingest_audio_examples.m<br/>metadata, mono waveform plots"]
+    ingest --> filt["run_filter_pipeline.m<br/>FIR low-pass and high-pass, response plots"]
+    wav --> match["run_fingerprint_matcher.m<br/>spectrogram peak pairs, Jaccard score"]
+    match --> out["Best match among 9 songs"]
+```
+
+## Quick start
+
+Requires MATLAB (developed on R2025b) with the Signal Processing Toolbox. Audio is not included in the repo, so add your own WAV files first (see [Local Audio Layout](#local-audio-layout)). Then, in MATLAB from the repository root:
+
+```matlab
+cd src
+ingest_audio_examples       % metadata and waveform plots
+run_filter_pipeline         % FIR filtering and response plots
+run_fingerprint_matcher     % build the 9-song database and match data/queries/query.wav
+```
+
+## Status
+
+Finished coursework-scale lab. All three stages are implemented. No match accuracy has been measured or recorded, and the audio files and generated figures are kept out of the repo, so results are not reproducible without supplying your own audio.
 
 ## Features
 | Area | Status | Engineering Signal |
@@ -53,8 +80,8 @@ data/fingerprint_db/
 data/queries/
 ```
 
-## Running The Pipeline
-Use MATLAB from the repository root.
+## Running From A Shell
+The same stages can be run in batch mode from the repository root. The path below is the macOS default for R2025b; use `matlab -batch` if MATLAB is on your `PATH`.
 
 Ingestion and waveform export:
 ```bash
@@ -112,3 +139,7 @@ Local WAV files and generated artifacts are intentionally ignored by Git.
 
 ## Local Data Policy
 This repository is designed to be public without redistributing audio assets. Source audio, processed WAV files, generated figures, and private notes remain local-only.
+
+---
+
+Built by Moustafa Nasr · [github.com/div0rce](https://github.com/div0rce) · [linkedin.com/in/mn801](https://www.linkedin.com/in/mn801)
